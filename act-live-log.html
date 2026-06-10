@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Live Log">
+<meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17171a" media="(prefers-color-scheme: dark)">
+<link rel="manifest" id="manifest-placeholder">
+<title>Live Log</title>
+<style>
+:root{--bg:#f7f6f3;--surface:#ffffff;--surface2:#f0efe9;--border:rgba(0,0,0,0.09);--border2:rgba(0,0,0,0.16);--text:#1a1a18;--text2:#6b6b65;--text3:#a0a09a;--accent:#3d3bb5;--accent-bg:#eeedfe;--accent-text:#26215c;--green:#0f6e56;--green-bg:#e1f5ee;--green-text:#085041;--red:#993c1d;--red-bg:#faece7;--red-text:#4a1b0c;--amber:#854f0b;--amber-bg:#faeeda;--amber-text:#412402;--r:14px;--rs:9px;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{--bg:#17171a;--surface:#222228;--surface2:#2a2a30;--border:rgba(255,255,255,0.09);--border2:rgba(255,255,255,0.16);--text:#f0f0ee;--text2:#9a9a95;--text3:#5a5a57;--accent:#7f77dd;--accent-bg:#26215c;--accent-text:#cecbf6;--green:#5dcaa5;--green-bg:#04342c;--green-text:#9fe1cb;--red:#f0997b;--red-bg:#4a1b0c;--red-text:#f5c4b3;--amber:#ef9f27;--amber-bg:#412402;--amber-text:#fac775}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+
+/* header */
+.hdr{flex-shrink:0;padding:calc(var(--safe-top) + 12px) 16px 10px;background:var(--bg);border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;z-index:10}
+.hdr-title{font-size:17px;font-weight:700;letter-spacing:-.4px}
+.tab-bar{display:flex;background:var(--surface2);border-radius:10px;padding:3px;gap:2px}
+.tab{padding:6px 18px;border-radius:8px;border:none;background:transparent;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;font-family:inherit;transition:all .15s;position:relative}
+.tab.active{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.badge{position:absolute;top:-4px;right:-4px;background:var(--accent);color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:8px;line-height:1.4}
+
+/* scrollable content */
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(30px + var(--safe-bottom))}
+
+/* views */
+.view{display:none}.view.active{display:block}
+
+/* cards */
+.card{background:var(--surface);border-radius:var(--r);border:0.5px solid var(--border);padding:14px;margin-bottom:11px}
+.lbl{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+.field{margin-bottom:15px}.field:last-child{margin-bottom:0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+hr.div{border:none;border-top:0.5px solid var(--border);margin:14px 0}
+
+/* now button */
+.now-btn{width:100%;padding:11px 13px;border-radius:var(--rs);border:0.5px solid var(--border2);background:var(--surface2);font-size:15px;color:var(--text2);text-align:left;cursor:pointer;display:flex;align-items:center;gap:7px;font-family:inherit;transition:border-color .15s}
+.now-btn.set{color:var(--text);border-color:var(--accent)}
+.now-btn svg{width:15px;height:15px;flex-shrink:0;stroke:var(--text3);transition:stroke .15s}
+.now-btn.set svg{stroke:var(--accent)}
+
+/* inputs */
+input[type=text],textarea{width:100%;padding:11px 13px;border-radius:var(--rs);border:0.5px solid var(--border);background:var(--surface2);font-size:15px;font-family:inherit;color:var(--text);outline:none;-webkit-appearance:none;transition:border-color .15s;line-height:1.5}
+input[type=text]:focus,textarea:focus{border-color:var(--accent);background:var(--surface)}
+textarea{min-height:68px;resize:none}
+
+/* sliders */
+.sl-labels{display:flex;justify-content:space-between;margin-bottom:6px}
+.sl-labels span{font-size:11px;color:var(--text3)}
+.sl-row{display:flex;align-items:center;gap:10px}
+input[type=range]{flex:1;height:4px;-webkit-appearance:none;background:var(--border2);border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--accent);cursor:pointer;border:2.5px solid var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.sl-val{font-size:20px;font-weight:600;min-width:26px;text-align:right;color:var(--text)}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{padding:8px 14px;border-radius:20px;border:0.5px solid var(--border2);background:transparent;font-size:14px;color:var(--text2);cursor:pointer;font-family:inherit;min-height:38px;line-height:1;transition:all .12s}
+.chip.s-blue{background:var(--accent-bg);color:var(--accent-text);border-color:var(--accent);font-weight:500}
+.chip.s-green{background:var(--green-bg);color:var(--green-text);border-color:var(--green);font-weight:500}
+.chip.s-red{background:var(--red-bg);color:var(--red-text);border-color:var(--red);font-weight:500}
+.chip.s-amber{background:var(--amber-bg);color:var(--amber-text);border-color:var(--amber);font-weight:500}
+
+/* save button */
+.save-btn{width:100%;padding:16px;border-radius:var(--r);border:none;background:var(--accent);color:#fff;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer;margin-bottom:11px;letter-spacing:-.2px;transition:opacity .15s,transform .1s}
+.save-btn:active{opacity:.85;transform:scale(.98)}
+
+/* entries */
+.copy-bar{background:var(--surface);border-radius:var(--r);border:0.5px solid var(--border);padding:12px 14px;margin-bottom:11px;display:flex;align-items:center;justify-content:space-between}
+.copy-bar span{font-size:13px;color:var(--text2)}
+.copy-btn{padding:9px 15px;border-radius:var(--rs);border:0.5px solid var(--border2);background:var(--surface2);font-size:13px;font-weight:500;color:var(--text);font-family:inherit;cursor:pointer}
+.copy-btn:active{opacity:.7}
+.ecard{background:var(--surface);border-radius:var(--r);border:0.5px solid var(--border);padding:13px 14px;margin-bottom:10px}
+.emeta{font-size:12px;color:var(--text3);margin-bottom:5px;display:flex;align-items:center;justify-content:space-between}
+.edom{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:6px;background:var(--accent-bg);color:var(--accent-text)}
+.etrig{font-size:12px;color:var(--text2);margin-bottom:5px;display:flex;align-items:flex-start;gap:4px;line-height:1.4}
+.etrig svg{width:12px;height:12px;flex-shrink:0;margin-top:1px;stroke:var(--text3)}
+.ethought{font-size:15px;color:var(--text);margin-bottom:9px;line-height:1.5;font-style:italic}
+.estats{display:flex;align-items:center;gap:7px;margin-bottom:7px;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:500;padding:3px 9px;border-radius:10px}
+.pill-lo{background:var(--green-bg);color:var(--green-text)}
+.pill-mid{background:var(--amber-bg);color:var(--amber-text)}
+.pill-hi{background:var(--red-bg);color:var(--red-text)}
+.etags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px}
+.etag{font-size:12px;padding:3px 9px;border-radius:8px;border:0.5px solid var(--border)}
+.etag-g{background:var(--green-bg);color:var(--green-text);border-color:var(--green)}
+.etag-r{background:var(--red-bg);color:var(--red-text);border-color:var(--red)}
+.enotes{font-size:13px;color:var(--text2);line-height:1.5}
+.del-btn{background:none;border:none;color:var(--text3);font-size:20px;cursor:pointer;padding:0 0 0 6px;line-height:1;flex-shrink:0}
+.empty{text-align:center;padding:70px 20px;color:var(--text3)}
+.empty p:first-child{font-size:40px;margin-bottom:12px}
+.empty p{font-size:15px;line-height:1.6}
+
+/* toast */
+.toast{position:fixed;bottom:calc(28px + var(--safe-bottom));left:50%;transform:translateX(-50%) translateY(8px);background:var(--text);color:var(--bg);font-size:14px;font-weight:500;padding:10px 18px;border-radius:20px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap;z-index:200}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-title">Live Log</div>
+  <div class="tab-bar">
+    <button class="tab active" id="tab-log" onclick="show('log')">Log</button>
+    <button class="tab" id="tab-entries" onclick="show('entries')">Entries</button>
+  </div>
+</div>
+
+<div class="scroll" id="scroll">
+
+  <div class="view active" id="view-log">
+
+    <div class="card">
+      <div class="field">
+        <div class="lbl">Time &amp; place</div>
+        <div class="row2">
+          <button class="now-btn" id="time-btn" onclick="setNow()">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span id="time-disp">Tap for now</span>
+          </button>
+          <input type="text" id="place" placeholder="Place…">
+        </div>
+      </div>
+      <hr class="div">
+      <div class="field">
+        <div class="lbl">Trigger</div>
+        <input type="text" id="trigger" placeholder="What just happened?">
+      </div>
+      <div class="field">
+        <div class="lbl">Thought / story</div>
+        <textarea id="thought" placeholder="What did your mind say?"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <div class="lbl">Fusion — how hooked were you?</div>
+        <div class="sl-labels"><span>Noticed it</span><span>Totally fused</span></div>
+        <div class="sl-row">
+          <input type="range" min="1" max="10" step="1" value="5" id="fusion" oninput="document.getElementById('fv').textContent=this.value">
+          <span class="sl-val" id="fv">5</span>
+        </div>
+      </div>
+      <hr class="div">
+      <div class="field">
+        <div class="lbl">Emotions</div>
+        <div class="chips" id="emo">
+          <button class="chip" onclick="tog(this,'red')">Anxiety</button>
+          <button class="chip" onclick="tog(this,'red')">Fear</button>
+          <button class="chip" onclick="tog(this,'amber')">Anger</button>
+          <button class="chip" onclick="tog(this,'red')">Shame</button>
+          <button class="chip" onclick="tog(this,'red')">Sadness</button>
+          <button class="chip" onclick="tog(this,'amber')">Guilt</button>
+          <button class="chip" onclick="tog(this,'red')">Loneliness</button>
+          <button class="chip" onclick="tog(this,'amber')">Frustration</button>
+          <button class="chip" onclick="tog(this,'red')">Hopelessness</button>
+          <button class="chip" onclick="tog(this,'red')">Numbness</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl">Intensity</div>
+        <div class="sl-row">
+          <input type="range" min="1" max="10" step="1" value="5" id="intensity" oninput="document.getElementById('iv').textContent=this.value">
+          <span class="sl-val" id="iv">5</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <div class="lbl">Approach — moved toward</div>
+        <div class="chips" id="app">
+          <button class="chip" onclick="tog(this,'green')">Stayed present</button>
+          <button class="chip" onclick="tog(this,'green')">Spoke up</button>
+          <button class="chip" onclick="tog(this,'green')">Took action</button>
+          <button class="chip" onclick="tog(this,'green')">Asked for help</button>
+          <button class="chip" onclick="tog(this,'green')">Set boundary</button>
+        </div>
+        <input type="text" id="app-other" placeholder="Other…" style="margin-top:9px">
+      </div>
+      <hr class="div">
+      <div class="field">
+        <div class="lbl">Avoidance — pulled back from</div>
+        <div class="chips" id="avo">
+          <button class="chip" onclick="tog(this,'red')">Withdrew</button>
+          <button class="chip" onclick="tog(this,'red')">Ruminated</button>
+          <button class="chip" onclick="tog(this,'red')">Distracted</button>
+          <button class="chip" onclick="tog(this,'red')">Suppressed</button>
+          <button class="chip" onclick="tog(this,'red')">Procrastinated</button>
+          <button class="chip" onclick="tog(this,'red')">Reassurance-sought</button>
+        </div>
+        <input type="text" id="avo-other" placeholder="Other…" style="margin-top:9px">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <div class="lbl">Values domain</div>
+        <div class="chips" id="dom">
+          <button class="chip" onclick="togOne(this,'dom','blue')">Work</button>
+          <button class="chip" onclick="togOne(this,'dom','blue')">Relationships</button>
+          <button class="chip" onclick="togOne(this,'dom','blue')">Health</button>
+          <button class="chip" onclick="togOne(this,'dom','blue')">Self-growth</button>
+          <button class="chip" onclick="togOne(this,'dom','blue')">Family</button>
+          <button class="chip" onclick="togOne(this,'dom','blue')">Other</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl">Notes</div>
+        <textarea id="notes" placeholder="Anything else…"></textarea>
+      </div>
+    </div>
+
+    <button class="save-btn" onclick="saveEntry()">Save entry</button>
+
+  </div>
+
+  <div class="view" id="view-entries">
+    <div id="elist"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SK='act_log_v3';
+let entries=[];
+
+function load(){try{const r=localStorage.getItem(SK);if(r)entries=JSON.parse(r);}catch(e){entries=[];}}
+function persist(){try{localStorage.setItem(SK,JSON.stringify(entries));}catch(e){}}
+
+function injectManifest(){
+  const icon=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%233d3bb5'/><rect x='120' y='156' width='272' height='36' rx='10' fill='white' opacity='.9'/><rect x='120' y='220' width='200' height='28' rx='8' fill='white' opacity='.6'/><rect x='120' y='268' width='232' height='28' rx='8' fill='white' opacity='.6'/><rect x='120' y='316' width='160' height='28' rx='8' fill='white' opacity='.4'/></svg>`;
+  const manifest={name:'Live Log',short_name:'Live Log',description:'ACT behavioral live log',start_url:'.',display:'standalone',background_color:'#f7f6f3',theme_color:'#3d3bb5',orientation:'portrait',icons:[{src:`data:image/svg+xml,${icon}`,sizes:'512x512',type:'image/svg+xml',purpose:'any maskable'}]};
+  const blob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  document.getElementById('manifest-placeholder').setAttribute('href',url);
+}
+
+function registerSW(){
+  if(!('serviceWorker' in navigator))return;
+  const swCode=`
+const CACHE='act-log-v3';
+const FILES=[self.location.pathname];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
+self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{const rc=res.clone();caches.open(CACHE).then(c=>c.put(e.request,rc));return res;}).catch(()=>caches.match(e.request))));});
+  `;
+  const blob=new Blob([swCode],{type:'application/javascript'});
+  const url=URL.createObjectURL(blob);
+  navigator.serviceWorker.register(url,{scope:'./'}).catch(()=>{});
+}
+
+function show(tab){
+  document.getElementById('view-log').classList.toggle('active',tab==='log');
+  document.getElementById('view-entries').classList.toggle('active',tab==='entries');
+  document.getElementById('tab-log').classList.toggle('active',tab==='log');
+  document.getElementById('tab-entries').classList.toggle('active',tab==='entries');
+  if(tab==='entries')renderEntries();
+}
+
+function setNow(){
+  const n=new Date();
+  const t=n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0');
+  document.getElementById('time-disp').textContent=t;
+  document.getElementById('time-btn').classList.add('set');
+}
+
+function tog(btn,color){
+  const s='s-'+color;
+  if(btn.classList.contains(s)){btn.classList.remove(s);}
+  else{btn.classList.add(s);}
+}
+
+function togOne(btn,groupId,color){
+  document.getElementById(groupId).querySelectorAll('.chip').forEach(c=>c.classList.remove('s-blue','s-green','s-red','s-amber'));
+  btn.classList.add('s-'+color);
+}
+
+function chips(id){return Array.from(document.getElementById(id).querySelectorAll('.chip[class*="s-"]')).map(c=>c.textContent.trim());}
+
+function saveEntry(){
+  const thought=document.getElementById('thought').value.trim();
+  const trigger=document.getElementById('trigger').value.trim();
+  if(!thought&&!trigger){toast('Add a trigger or thought first');return;}
+  const e={
+    id:Date.now(),
+    time:document.getElementById('time-disp').textContent==='Tap for now'?'':document.getElementById('time-disp').textContent,
+    place:document.getElementById('place').value.trim(),
+    trigger,thought,
+    fusion:+document.getElementById('fusion').value,
+    emotions:chips('emo'),
+    intensity:+document.getElementById('intensity').value,
+    approach:[...chips('app'),document.getElementById('app-other').value.trim()].filter(Boolean),
+    avoidance:[...chips('avo'),document.getElementById('avo-other').value.trim()].filter(Boolean),
+    domain:chips('dom')[0]||'',
+    notes:document.getElementById('notes').value.trim()
+  };
+  entries.unshift(e);
+  persist();
+  resetForm();
+  updateBadge();
+  toast('Entry saved');
+}
+
+function resetForm(){
+  ['place','trigger','thought','app-other','avo-other','notes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('fusion').value=5;document.getElementById('fv').textContent='5';
+  document.getElementById('intensity').value=5;document.getElementById('iv').textContent='5';
+  document.getElementById('time-disp').textContent='Tap for now';
+  document.getElementById('time-btn').classList.remove('set');
+  ['emo','app','avo','dom'].forEach(id=>{document.getElementById(id).querySelectorAll('.chip').forEach(c=>c.classList.remove('s-blue','s-green','s-red','s-amber'));});
+  document.getElementById('scroll').scrollTo({top:0,behavior:'smooth'});
+}
+
+function delEntry(id){entries=entries.filter(e=>e.id!==id);persist();updateBadge();renderEntries();}
+
+function fpill(f){
+  const cls=f<=3?'pill-lo':f<=6?'pill-mid':'pill-hi';
+  return `<span class="pill ${cls}">Fusion ${f}/10</span>`;
+}
+
+function renderEntries(){
+  const el=document.getElementById('elist');
+  if(!entries.length){el.innerHTML='<div class="empty"><p>📋</p><p>No entries yet.<br>Log something to get started.</p></div>';return;}
+  const bar=`<div class="copy-bar"><span>${entries.length} entr${entries.length===1?'y':'ies'}</span><button class="copy-btn" onclick="copyAll()">Copy for analysis ↗</button></div>`;
+  const cards=entries.map(e=>`
+    <div class="ecard">
+      <div class="emeta">
+        <span>${e.time||'—'}${e.place?' · '+e.place:''}</span>
+        <div style="display:flex;align-items:center;gap:7px">
+          ${e.domain?`<span class="edom">${e.domain}</span>`:''}
+          <button class="del-btn" onclick="delEntry(${e.id})" aria-label="Delete">×</button>
+        </div>
+      </div>
+      ${e.trigger?`<div class="etrig"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>${e.trigger}</div>`:''}
+      ${e.thought?`<div class="ethought">"${e.thought}"</div>`:''}
+      <div class="estats">
+        ${fpill(e.fusion)}
+        ${e.emotions.length?`<span style="font-size:12px;color:var(--text2)">${e.emotions.join(', ')} · ${e.intensity}/10</span>`:''}
+      </div>
+      ${(e.approach.length||e.avoidance.length)?`<div class="etags">${e.approach.map(a=>`<span class="etag etag-g">${a}</span>`).join('')}${e.avoidance.map(a=>`<span class="etag etag-r">${a}</span>`).join('')}</div>`:''}
+      ${e.notes?`<div class="enotes">${e.notes}</div>`:''}
+    </div>`).join('');
+  el.innerHTML=bar+cards;
+}
+
+function copyAll(){
+  if(!entries.length)return;
+  const txt=entries.map(e=>[
+    '---',
+    `Time: ${e.time||'—'}  Place: ${e.place||'—'}`,
+    `Trigger: ${e.trigger||'—'}`,
+    `Thought/story: ${e.thought||'—'}`,
+    `Fusion: ${e.fusion}/10`,
+    `Emotions: ${e.emotions.length?e.emotions.join(', ')+' (intensity '+e.intensity+'/10)':'—'}`,
+    `Approach: ${e.approach.length?e.approach.join(', '):'—'}`,
+    `Avoidance: ${e.avoidance.length?e.avoidance.join(', '):'—'}`,
+    `Values domain: ${e.domain||'—'}`,
+    `Notes: ${e.notes||'—'}`
+  ].join('\n')).join('\n\n');
+  navigator.clipboard.writeText(txt).then(()=>toast('Copied — paste into Claude')).catch(()=>{
+    const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';
+    document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
+    toast('Copied — paste into Claude');
+  });
+}
+
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+function updateBadge(){
+  const tab=document.getElementById('tab-entries');
+  const old=tab.querySelector('.badge');if(old)old.remove();
+  if(entries.length){const b=document.createElement('span');b.className='badge';b.textContent=entries.length;tab.appendChild(b);}
+}
+
+injectManifest();
+registerSW();
+load();
+updateBadge();
+</script>
+</body>
+</html>
